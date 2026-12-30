@@ -1,22 +1,39 @@
-# University Coursework - Paxos Algorithm
-## Introduction
-> This is my implementation of the Paxos algorithm for uniform consensus detailed in Leslie Lamports paper "Paxos made simple".
-> In this implementation every node is both an acceptor and a proposer.
-## Assumption of eventual leader detector
-> We assume that the system is crash-recovery and that it is built alongside an eventual leader elector component which provides TRUST events to the processes so they are aware of the leaders identity.
-## Overview
-> Once the module has been compiled in Iex you must create an upper layer process (which will be sent the DECIDE events from processes within the system once a decision has been reached) and a list of process names must also be defined in an array.
-` pids = pids = Enum.map(procs, fn(p) -> Paxos.start(p, procs, upper_layer) end)
-> Processes can be sent trust events manually through Iex to simulate the eventual leader detector:
+# Paxos in Elixir
 
-` send(:global.whereis_name(:name_to_receive), {:trust, :name_to_trust}) `
+An implementation of the consensus algorithm from Leslie Lamport's *Paxos Made Simple*, written for a university assignment in 2020.
 
-> Proposals can be made by a process by sending them the following in Iex:
+A group of processes agrees on a single value, even if a minority of them crash. Every process is both a proposer and an acceptor.
 
-` send(:global.whereis_name(:name_to_receive), {:trust, :value_to_propose}) `
+## How it works
 
-> Once a process has been trusted as a leader and has a proposal, abortable consensus begins and up to a minority of crashes can be tolerated. Processes which crash can be "recovered" by starting a new process with the exact same name. When a process is initialised it will check disc memory for a persisted version of the state and recover from file if it exists.
+1. **Prepare:** the leader picks a unique ballot number and asks every process to prepare.
+2. **Accept:** once a majority reply, it proposes the value from the highest ballot already accepted, or its own if there is none.
+3. **Decide:** once a majority accept, it broadcasts the decision.
 
-> When abortable consensus has been successful the upper layer will receive DECIDE events from the processes.
+If a ballot is rejected, the leader retries with a higher number.
 
-> A variety of different test cases are outlined in the tests.ex file.
+**Crash recovery:** each process saves its state to `states/`. Restarting it under the same name restores that state.
+
+**Leader election** is not included. The algorithm assumes an external leader detector, simulated here by sending `:trust` messages.
+
+## Try it
+
+Requires Elixir. Start a shell with `iex paxos.ex`, then run:
+
+```elixir
+procs = [:p0, :p1, :p2]
+Enum.each(procs, &Paxos.start(&1, procs, self()))
+
+p0 = :global.whereis_name(:p0)
+send(p0, {:trust, :p0})
+send(p0, {:propose, :hello})
+
+flush()
+# {:decide, :hello}, once per process
+```
+
+Delete the `states/` folder before starting a new run, or the processes will resume from the last one.
+
+## Test scenarios
+
+`tests.ex` contains scenarios for concurrent ballots, leader crashes and minority crashes. The recovery scenarios are commented out and need to be run by hand in IEx.
