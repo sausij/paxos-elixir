@@ -1,22 +1,24 @@
-#Module containing code used to test the implemented Paxos algorithm
+# Module containing code used to test the implemented Paxos algorithm
 defmodule TestModule do
-  #Basic upper later which receives the UC decide messages.
+  # Basic upper later which receives the UC decide messages.
   def upper_layer do
     receive do
       {:decide, value} ->
-        IO.puts "received #{inspect value}"
-      upper_layer()
+        IO.puts("received #{inspect(value)}")
+        upper_layer()
+    end
   end
-  end
-  #The following test cases each aim to address a single marking criteria from the coursework specification.
-# Failure Free Scenarios
-  #PASSED ([p0, p1, p2]): No failures occur and no ballots execute concurrently: 10 marks
+
+  # The following test cases each aim to address a single marking criteria from the coursework specification.
+  # Failure Free Scenarios
+  # PASSED ([p0, p1, p2]): No failures occur and no ballots execute concurrently: 10 marks
   def no_failures() do
-  p0 = :global.whereis_name(:p0)
-  send(p0, {:trust, :p0})
-  send(p0, {:propose, :value})
+    p0 = :global.whereis_name(:p0)
+    send(p0, {:trust, :p0})
+    send(p0, {:propose, :value})
   end
-  #PASSED ([p0, p1, p2]): No failures and 2 concurrent ballots: 5 marks
+
+  # PASSED ([p0, p1, p2]): No failures and 2 concurrent ballots: 5 marks
   def two_concurrent_ballots() do
     p0 = :global.whereis_name(:p0)
     p1 = :global.whereis_name(:p1)
@@ -25,7 +27,8 @@ defmodule TestModule do
     send(p0, {:propose, :p0_val})
     send(p1, {:propose, :p1_val})
   end
-  #PASSED ([p0, p1, p2, p3, p4, p5]): No failures and many concurrent ballots: 5 marks
+
+  # PASSED ([p0, p1, p2, p3, p4, p5]): No failures and many concurrent ballots: 5 marks
   def many_concurrent_ballots() do
     p0 = :global.whereis_name(:p0)
     p1 = :global.whereis_name(:p1)
@@ -43,8 +46,8 @@ defmodule TestModule do
     send(p3, {:propose, :p3_val})
   end
 
-# Scenarios with crashes
-  #PASSED ([p0, p1, p2]): One non-leader process crashes, and no ballots execute concurrently: 5 marks
+  # Scenarios with crashes
+  # PASSED ([p0, p1, p2]): One non-leader process crashes, and no ballots execute concurrently: 5 marks
   def non_leader_crash() do
     p0 = :global.whereis_name(:p0)
     p1 = :global.whereis_name(:p1)
@@ -52,7 +55,8 @@ defmodule TestModule do
     Process.exit(:global.whereis_name(:p1), :kill)
     send(p0, {:propose, :value})
   end
-  #PASSED ([p0, p1, p2, p3, p4, p5]): A minority of non-leader processes crash, and no ballots execute concurrently: 5 marks
+
+  # PASSED ([p0, p1, p2, p3, p4, p5]): A minority of non-leader processes crash, and no ballots execute concurrently: 5 marks
   def minority_non_leader_crash() do
     p0 = :global.whereis_name(:p0)
     p1 = :global.whereis_name(:p1)
@@ -61,8 +65,9 @@ defmodule TestModule do
     Process.exit(p1, :kill)
     Process.exit(p2, :kill)
     send(p0, {:propose, :value})
-    end
-  #PASSED ([p0, p1, p2]): The leader of a ballot crashes, and no ballots execute concurrently: 5 marks
+  end
+
+  # PASSED ([p0, p1, p2]): The leader of a ballot crashes, and no ballots execute concurrently: 5 marks
   def one_leader_crash() do
     p0 = :global.whereis_name(:p0)
     p1 = :global.whereis_name(:p1)
@@ -76,7 +81,7 @@ defmodule TestModule do
     send(p0, {:propose, :value2})
   end
 
-  #PASSED ([p0, p1, p2, p3, p4, p5]): The ballot leader and some non-leaders crash; no ballots execute concurrently: 5 marks
+  # PASSED ([p0, p1, p2, p3, p4, p5]): The ballot leader and some non-leaders crash; no ballots execute concurrently: 5 marks
   def minority_crash_includes_leader() do
     p0 = :global.whereis_name(:p0)
     p1 = :global.whereis_name(:p1)
@@ -86,11 +91,12 @@ defmodule TestModule do
     send(p1, {:propose, :p1_val})
     Process.exit(p2, :kill)
     Process.exit(p1, :kill)
-    
+
     send(p0, {:trust, :p0})
     send(p0, {:propose, :p0_val})
   end
-# Scenarios with crashes & recoveries (must be performed manually in Iex because paxos is undefinied here.)
+
+  # Scenarios with crashes & recoveries (must be performed manually in Iex because paxos is undefinied here.)
   # #PASSED ([p0, p1, p2]): Single non-leader process crashes and recovers once: 2 marks
   # def non_leader_recovery() do
   #   procs = [:p0, :p1, :p2]
@@ -127,7 +133,7 @@ defmodule TestModule do
   #   rp1 = Paxos.start(:p1, procs, upper_layer)
   # end
 
-  #Function used to rapidly kill a process once it has been assigneed as leader.
+  # Function used to rapidly kill a process once it has been assigneed as leader.
   def trust_and_kill() do
     p0 = :global.whereis_name(:p0)
     p1 = :global.whereis_name(:p1)
